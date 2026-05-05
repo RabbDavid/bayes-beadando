@@ -1,0 +1,104 @@
+// 4. feladat: Beteg hörcsög vagy hibás mérleg
+
+var meresek = [19, 18, 18]
+
+var modellNev = function(m) {
+  if (m === 1) {
+    return 'egeszseges_es_jol_mer'
+  } else if (m === 2) {
+    return 'beteg_es_jol_mer'
+  } else {
+    return 'egeszseges_de_hibas_merleg'
+  }
+}
+
+var teljesModell = function() {
+  var modell = categorical({
+    vs: [1, 2, 3],
+    ps: [1 / 3, 1 / 3, 1 / 3]
+  })
+
+  var valodiSuly =
+    (modell === 1) ? gaussian(22, 1) :
+    (modell === 2) ? gaussian(17, 1) :
+    gaussian(22, 1)
+
+  var eltolas = (modell === 3) ? gaussian(-3, 0.5) : 0
+
+  map(function(x) {
+    observe(Gaussian({mu: valodiSuly + eltolas, sigma: 1}), x)
+  }, meresek)
+
+  return {
+    modell: modellNev(modell),
+    valodiSuly: valodiSuly,
+    eltolas: eltolas,
+    kovetkezoMeres: sample(Gaussian({mu: valodiSuly + eltolas, sigma: 1}))
+  }
+}
+
+var valoszinuseg = function(eloszlas, ertek) {
+  return Math.exp(eloszlas.score(ertek))
+}
+
+var atlagEloszlas = function(eloszlas) {
+  return expectation(eloszlas, function(x) { return x })
+}
+
+var modellPoszterior = Infer({
+  method: 'SMC',
+  particles: 4000,
+  rejuvSteps: 5,
+  model: function() {
+    return teljesModell().modell
+  }
+})
+
+var sulyPoszterior = Infer({
+  method: 'SMC',
+  particles: 4000,
+  rejuvSteps: 5,
+  model: function() {
+    return teljesModell().valodiSuly
+  }
+})
+
+var eltolasPoszterior = Infer({
+  method: 'SMC',
+  particles: 4000,
+  rejuvSteps: 5,
+  model: function() {
+    return teljesModell().eltolas
+  }
+})
+
+var pEgeszsegesJol = function() {
+  return valoszinuseg(modellPoszterior, 'egeszseges_es_jol_mer')
+}
+
+var pBetegJol = function() {
+  return valoszinuseg(modellPoszterior, 'beteg_es_jol_mer')
+}
+
+var pHibasMerleg = function() {
+  return valoszinuseg(modellPoszterior, 'egeszseges_de_hibas_merleg')
+}
+
+var atlagosSuly = function() {
+  return atlagEloszlas(sulyPoszterior)
+}
+
+var atlagosEltolas = function() {
+  return atlagEloszlas(eltolasPoszterior)
+}
+
+viz(modellPoszterior)
+print('Poszterior a modellekre')
+
+print('pEgeszsegesJol: ' + pEgeszsegesJol())
+print('pBetegJol: ' + pBetegJol())
+print('pHibasMerleg: ' + pHibasMerleg())
+print('atlagosSuly: ' + atlagosSuly())
+print('atlagosEltolas: ' + atlagosEltolas())
+
+print('Értékelés: a hibás mérleg modellje a legvalószínűbb. A betegség is elfogadható magyarázat, de az egészséges Csofi és a negatív mérlegeltolás együtt jobban illeszkedik a mérésekhez.')

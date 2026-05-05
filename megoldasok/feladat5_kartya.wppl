@@ -1,0 +1,17 @@
+// 5. feladat: két lap közül pontosan az egyik király
+
+var egyKartyasorsolas = function() {
+  var elsoKiraly = flip(4 / 52)
+  var masodikKiraly = elsoKiraly ? flip(3 / 51) : flip(4 / 51)
+
+  return (elsoKiraly && !masodikKiraly) || (!elsoKiraly && masodikKiraly)
+}
+
+var eredmeny = Infer({
+  method: 'enumerate',
+  model: egyKartyasorsolas
+})
+
+print('Pontosan az egyik lap király valószínűsége:')
+print(Math.exp(eredmeny.score(true)))
+print('Analitikusan: 32 / 221 = ' + (32 / 221))

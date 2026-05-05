@@ -1,0 +1,733 @@
+// Beadandó: összes WebPPL megoldás egy fájlban
+// A különálló fájlok a megoldasok mappában találhatók.
+
+var futtatFeladat1 = function() {
+  print('--- 1. feladat: Diszkalkuliás ítéletmodell ---')
+
+  var foglalkozasok = ['könyvtáros', 'tanár']
+  var tulajdonsagok = ['csendes', 'cserfes']
+  var kapcsolatok = ['és', 'vagy']
+
+  var csereTulajdonsag = function(szo, q) {
+    return flip(q) ?
+      (szo === 'csendes' ? 'cserfes' : 'csendes') :
+      szo
+  }
+
+  var sorsolFeladat = function() {
+    return {
+      foglalkozas: uniformDraw(foglalkozasok),
+      kapcsolat: uniformDraw(kapcsolatok),
+      premisszaTulajdonsag: uniformDraw(tulajdonsagok),
+      konkluzioTulajdonsag: uniformDraw(tulajdonsagok)
+    }
+  }
+
+  var logikaSzerint = function(f) {
+    return (f.kapcsolat === 'és') ?
+      f.premisszaTulajdonsag === f.konkluzioTulajdonsag :
+      false
+  }
+
+  var agensSzerint = function(f, q) {
+    var belsoPremissza = csereTulajdonsag(f.premisszaTulajdonsag, q)
+    var belsoKonkluzio = csereTulajdonsag(f.konkluzioTulajdonsag, q)
+
+    return (f.kapcsolat === 'és') ?
+      belsoPremissza === belsoKonkluzio :
+      false
+  }
+
+  var igazValoszinuseg = function(eloszlas) {
+    return Math.exp(eloszlas.score(true))
+  }
+
+  var pontossag = function(q) {
+    var eloszlas = Infer({
+      method: 'enumerate',
+      model: function() {
+        var f = sorsolFeladat()
+        return logikaSzerint(f) === agensSzerint(f, q)
+      }
+    })
+
+    return igazValoszinuseg(eloszlas)
+  }
+
+  var pontossagEs = function(q) {
+    var eloszlas = Infer({
+      method: 'enumerate',
+      model: function() {
+        var f = sorsolFeladat()
+        condition(f.kapcsolat === 'és')
+        return logikaSzerint(f) === agensSzerint(f, q)
+      }
+    })
+
+    return igazValoszinuseg(eloszlas)
+  }
+
+  var pontossagVagy = function(q) {
+    var eloszlas = Infer({
+      method: 'enumerate',
+      model: function() {
+        var f = sorsolFeladat()
+        condition(f.kapcsolat === 'vagy')
+        return logikaSzerint(f) === agensSzerint(f, q)
+      }
+    })
+
+    return igazValoszinuseg(eloszlas)
+  }
+
+  var qErtekek = [0, 0.1, 0.2, 0.3, 0.4, 0.5]
+
+  print('q | pontossag | pontossagEs | pontossagVagy')
+  map(function(q) {
+    print(q + ' | ' + pontossag(q) + ' | ' + pontossagEs(q) + ' | ' + pontossagVagy(q))
+  }, qErtekek)
+
+  print('Értékelés: a vagy-os esetekben az ágens mindig nem érvényesnek ítél, ezért ott a pontosság 1. Az és-es esetekben a két tulajdonságszó független felcserélése rontja a pontosságot.')
+}
+
+var futtatFeladat2 = function() {
+  print('--- 2. feladat: Kettős torzítású ágens ---')
+
+  var foglalkozasok = ['könyvtáros', 'tanár']
+  var tulajdonsagok = ['csendes', 'cserfes']
+  var kapcsolatok = ['és', 'vagy']
+
+  var csereTulajdonsag = function(szo, q) {
+    return flip(q) ?
+      (szo === 'csendes' ? 'cserfes' : 'csendes') :
+      szo
+  }
+
+  var olvasKapcsolat = function(kapcsolat) {
+    if (kapcsolat === 'és') {
+      return flip(0.05) ? 'vagy' : 'és'
+    } else {
+      return flip(0.80) ? 'és' : 'vagy'
+    }
+  }
+
+  var sorsolKonkluzio = function() {
+    return flip(0.5) ?
+      {tipus: 'foglalkozas', szo: uniformDraw(foglalkozasok)} :
+      {tipus: 'tulajdonsag', szo: uniformDraw(tulajdonsagok)}
+  }
+
+  var sorsolFeladat = function() {
+    return {
+      foglalkozas: uniformDraw(foglalkozasok),
+      kapcsolat: uniformDraw(kapcsolatok),
+      tulajdonsag: uniformDraw(tulajdonsagok),
+      konkluzio: sorsolKonkluzio()
+    }
+  }
+
+  var logikaSzerint = function(f) {
+    if (f.kapcsolat === 'vagy') {
+      return false
+    }
+
+    return (f.konkluzio.tipus === 'foglalkozas') ?
+      f.konkluzio.szo === f.foglalkozas :
+      f.konkluzio.szo === f.tulajdonsag
+  }
+
+  var agensSzerintTeljes = function(f, q) {
+    var belsoKapcsolat = olvasKapcsolat(f.kapcsolat)
+    var belsoTulajdonsag = csereTulajdonsag(f.tulajdonsag, q)
+    var belsoKonkluzio = (f.konkluzio.tipus === 'tulajdonsag') ?
+      {tipus: 'tulajdonsag', szo: csereTulajdonsag(f.konkluzio.szo, q)} :
+      f.konkluzio
+
+    if (belsoKapcsolat === 'vagy') {
+      return false
+    }
+
+    return (belsoKonkluzio.tipus === 'foglalkozas') ?
+      belsoKonkluzio.szo === f.foglalkozas :
+      belsoKonkluzio.szo === belsoTulajdonsag
+  }
+
+  var agensSzerintEgyszeru = function(f, q) {
+    var belsoTulajdonsag = csereTulajdonsag(f.tulajdonsag, q)
+    var belsoKonkluzio = (f.konkluzio.tipus === 'tulajdonsag') ?
+      {tipus: 'tulajdonsag', szo: csereTulajdonsag(f.konkluzio.szo, q)} :
+      f.konkluzio
+
+    if (f.kapcsolat === 'vagy') {
+      return false
+    }
+
+    return (belsoKonkluzio.tipus === 'foglalkozas') ?
+      belsoKonkluzio.szo === f.foglalkozas :
+      belsoKonkluzio.szo === belsoTulajdonsag
+  }
+
+  var igazValoszinuseg = function(eloszlas) {
+    return Math.exp(eloszlas.score(true))
+  }
+
+  var pontossagTeljes = function(q) {
+    var eloszlas = Infer({
+      method: 'enumerate',
+      model: function() {
+        var f = sorsolFeladat()
+        return logikaSzerint(f) === agensSzerintTeljes(f, q)
+      }
+    })
+
+    return igazValoszinuseg(eloszlas)
+  }
+
+  var pontossagEs = function(q) {
+    var eloszlas = Infer({
+      method: 'enumerate',
+      model: function() {
+        var f = sorsolFeladat()
+        condition(f.kapcsolat === 'és')
+        return logikaSzerint(f) === agensSzerintTeljes(f, q)
+      }
+    })
+
+    return igazValoszinuseg(eloszlas)
+  }
+
+  var pontossagVagy = function(q) {
+    var eloszlas = Infer({
+      method: 'enumerate',
+      model: function() {
+        var f = sorsolFeladat()
+        condition(f.kapcsolat === 'vagy')
+        return logikaSzerint(f) === agensSzerintTeljes(f, q)
+      }
+    })
+
+    return igazValoszinuseg(eloszlas)
+  }
+
+  var pontossagEgyszeru = function(q) {
+    var eloszlas = Infer({
+      method: 'enumerate',
+      model: function() {
+        var f = sorsolFeladat()
+        return logikaSzerint(f) === agensSzerintEgyszeru(f, q)
+      }
+    })
+
+    return igazValoszinuseg(eloszlas)
+  }
+
+  var qErtekek = [0, 0.1, 0.2, 0.3, 0.4, 0.5]
+
+  print('q | pontossagTeljes | pontossagEs | pontossagVagy | pontossagEgyszeru')
+  map(function(q) {
+    print(q + ' | ' + pontossagTeljes(q) + ' | ' + pontossagEs(q) + ' | ' + pontossagVagy(q) + ' | ' + pontossagEgyszeru(q))
+  }, qErtekek)
+
+  print('Értékelés: az operátorhiba ront többet, mert már q = 0 mellett is nagy visszaesést okoz. A vagy-os feladatok romlanak legjobban, mert az ágens gyakran és-nek olvassa a vagy kapcsolatot.')
+}
+
+var futtatFeladat3 = function() {
+  print('--- 3. feladat: Bayes-féle modellezés Csofival ---')
+
+  var meresek = [19, 18, 18]
+
+  var modellNevek = function(i) {
+    return i === 1 ? 'egészséges' : 'beteg'
+  }
+
+  var teljesModell = function() {
+    var modell = categorical({
+      vs: [1, 2],
+      ps: [0.5, 0.5]
+    })
+
+    var suly = (modell === 1) ? gaussian(22, 1) : gaussian(17, 1)
+
+    map(function(x) {
+      observe(Gaussian({mu: suly, sigma: 1}), x)
+    }, meresek)
+
+    return {
+      modell: modellNevek(modell),
+      suly: suly,
+      kovetkezoMeres: sample(Gaussian({mu: suly, sigma: 1}))
+    }
+  }
+
+  var valoszinuseg = function(eloszlas, ertek) {
+    return Math.exp(eloszlas.score(ertek))
+  }
+
+  var atlagEloszlas = function(eloszlas) {
+    return expectation(eloszlas, function(x) { return x })
+  }
+
+  var modellPoszterior = Infer({
+    method: 'SMC',
+    particles: 3000,
+    rejuvSteps: 5,
+    model: function() {
+      return teljesModell().modell
+    }
+  })
+
+  var sulyPoszterior = Infer({
+    method: 'SMC',
+    particles: 3000,
+    rejuvSteps: 5,
+    model: function() {
+      return teljesModell().suly
+    }
+  })
+
+  var pEgeszseges = function() {
+    return valoszinuseg(modellPoszterior, 'egészséges')
+  }
+
+  var pBeteg = function() {
+    return valoszinuseg(modellPoszterior, 'beteg')
+  }
+
+  var atlagosSuly = function() {
+    return atlagEloszlas(sulyPoszterior)
+  }
+
+  viz(modellPoszterior)
+  print('Poszterior a modellekre')
+
+  viz(sulyPoszterior)
+  print('Poszterior a valódi súlyra')
+
+  print('pEgeszseges: ' + pEgeszseges())
+  print('pBeteg: ' + pBeteg())
+  print('atlagosSuly: ' + atlagosSuly())
+
+  print('Értékelés: a beteg modell sokkal valószínűbb, mert a 19, 18, 18 grammos mérések a 17 gramm körüli beteg modellhez vannak közelebb. A becsült valódi súly nagyjából 18 gramm.')
+}
+
+var futtatFeladat4 = function() {
+  print('--- 4. feladat: Beteg hörcsög vagy hibás mérleg ---')
+
+  var meresek = [19, 18, 18]
+
+  var modellNev = function(m) {
+    if (m === 1) {
+      return 'egeszseges_es_jol_mer'
+    } else if (m === 2) {
+      return 'beteg_es_jol_mer'
+    } else {
+      return 'egeszseges_de_hibas_merleg'
+    }
+  }
+
+  var teljesModell = function() {
+    var modell = categorical({
+      vs: [1, 2, 3],
+      ps: [1 / 3, 1 / 3, 1 / 3]
+    })
+
+    var valodiSuly =
+      (modell === 1) ? gaussian(22, 1) :
+      (modell === 2) ? gaussian(17, 1) :
+      gaussian(22, 1)
+
+    var eltolas = (modell === 3) ? gaussian(-3, 0.5) : 0
+
+    map(function(x) {
+      observe(Gaussian({mu: valodiSuly + eltolas, sigma: 1}), x)
+    }, meresek)
+
+    return {
+      modell: modellNev(modell),
+      valodiSuly: valodiSuly,
+      eltolas: eltolas,
+      kovetkezoMeres: sample(Gaussian({mu: valodiSuly + eltolas, sigma: 1}))
+    }
+  }
+
+  var valoszinuseg = function(eloszlas, ertek) {
+    return Math.exp(eloszlas.score(ertek))
+  }
+
+  var atlagEloszlas = function(eloszlas) {
+    return expectation(eloszlas, function(x) { return x })
+  }
+
+  var modellPoszterior = Infer({
+    method: 'SMC',
+    particles: 4000,
+    rejuvSteps: 5,
+    model: function() {
+      return teljesModell().modell
+    }
+  })
+
+  var sulyPoszterior = Infer({
+    method: 'SMC',
+    particles: 4000,
+    rejuvSteps: 5,
+    model: function() {
+      return teljesModell().valodiSuly
+    }
+  })
+
+  var eltolasPoszterior = Infer({
+    method: 'SMC',
+    particles: 4000,
+    rejuvSteps: 5,
+    model: function() {
+      return teljesModell().eltolas
+    }
+  })
+
+  var pEgeszsegesJol = function() {
+    return valoszinuseg(modellPoszterior, 'egeszseges_es_jol_mer')
+  }
+
+  var pBetegJol = function() {
+    return valoszinuseg(modellPoszterior, 'beteg_es_jol_mer')
+  }
+
+  var pHibasMerleg = function() {
+    return valoszinuseg(modellPoszterior, 'egeszseges_de_hibas_merleg')
+  }
+
+  var atlagosSuly = function() {
+    return atlagEloszlas(sulyPoszterior)
+  }
+
+  var atlagosEltolas = function() {
+    return atlagEloszlas(eltolasPoszterior)
+  }
+
+  viz(modellPoszterior)
+  print('Poszterior a modellekre')
+
+  print('pEgeszsegesJol: ' + pEgeszsegesJol())
+  print('pBetegJol: ' + pBetegJol())
+  print('pHibasMerleg: ' + pHibasMerleg())
+  print('atlagosSuly: ' + atlagosSuly())
+  print('atlagosEltolas: ' + atlagosEltolas())
+
+  print('Értékelés: a hibás mérleg modellje a legvalószínűbb. A betegség is elfogadható magyarázat, de az egészséges Csofi és a negatív mérlegeltolás együtt jobban illeszkedik a mérésekhez.')
+}
+
+var futtatFeladat5 = function() {
+  print('--- 5. feladat: kártya ---')
+
+  var egyKartyasorsolas = function() {
+    var elsoKiraly = flip(4 / 52)
+    var masodikKiraly = elsoKiraly ? flip(3 / 51) : flip(4 / 51)
+
+    return (elsoKiraly && !masodikKiraly) || (!elsoKiraly && masodikKiraly)
+  }
+
+  var eredmeny = Infer({
+    method: 'enumerate',
+    model: egyKartyasorsolas
+  })
+
+  print('Pontosan az egyik lap király valószínűsége:')
+  print(Math.exp(eredmeny.score(true)))
+  print('Analitikusan: 32 / 221 = ' + (32 / 221))
+}
+
+var futtatFeladat6 = function() {
+  print('--- 6. feladat: Monty Hall kémmel ---')
+
+  var ajtok = [1, 2, 3]
+
+  var veletlenAjto = function() {
+    return uniformDraw(ajtok)
+  }
+
+  var maradoAjtok = function(valasztas, monty) {
+    return filter(function(a) {
+      return (a !== valasztas) && (a !== monty)
+    }, ajtok)
+  }
+
+  var montyNyithat = function(valasztas, nyeroAjto) {
+    return filter(function(a) {
+      return (a !== valasztas) && (a !== nyeroAjto)
+    }, ajtok)
+  }
+
+  var montyNyit = function(valasztas, nyeroAjto) {
+    return uniformDraw(montyNyithat(valasztas, nyeroAjto))
+  }
+
+  var masikBentMaradoAjto = function(valasztas, monty) {
+    return uniformDraw(maradoAjtok(valasztas, monty))
+  }
+
+  var kemMutat = function(valasztas, masikAjto, nyeroAjto, p) {
+    var nyeroBentMaradoAjto = (valasztas === nyeroAjto) ? valasztas : masikAjto
+    var vesztesBentMaradoAjto = (valasztas === nyeroAjto) ? masikAjto : valasztas
+
+    return flip(p) ? nyeroBentMaradoAjto : vesztesBentMaradoAjto
+  }
+
+  var egyJatek = function(p) {
+    var nyeroAjto = veletlenAjto()
+    var valasztas = veletlenAjto()
+    var monty = montyNyit(valasztas, nyeroAjto)
+    var masikAjto = masikBentMaradoAjto(valasztas, monty)
+    var kemAjto = kemMutat(valasztas, masikAjto, nyeroAjto, p)
+
+    return {
+      nyeroAjto: nyeroAjto,
+      valasztas: valasztas,
+      masikAjto: masikAjto,
+      kemAjto: kemAjto,
+      kemSajatAjtoraMutat: kemAjto === valasztas,
+      kemMasikAjtoraMutat: kemAjto === masikAjto,
+      maradNyer: valasztas === nyeroAjto,
+      valtNyer: masikAjto === nyeroAjto,
+      kemetKovetNyer: kemAjto === nyeroAjto
+    }
+  }
+
+  var igazValoszinuseg = function(eloszlas) {
+    return Math.exp(eloszlas.score(true))
+  }
+
+  var pMarad = function(p) {
+    return igazValoszinuseg(Infer({
+      method: 'enumerate',
+      model: function() {
+        return egyJatek(p).maradNyer
+      }
+    }))
+  }
+
+  var pValt = function(p) {
+    return igazValoszinuseg(Infer({
+      method: 'enumerate',
+      model: function() {
+        return egyJatek(p).valtNyer
+      }
+    }))
+  }
+
+  var pKemKovet = function(p) {
+    return igazValoszinuseg(Infer({
+      method: 'enumerate',
+      model: function() {
+        return egyJatek(p).kemetKovetNyer
+      }
+    }))
+  }
+
+  var pEredetiJoHaKemSajatra = function(p) {
+    return igazValoszinuseg(Infer({
+      method: 'enumerate',
+      model: function() {
+        var j = egyJatek(p)
+        condition(j.kemSajatAjtoraMutat)
+        return j.maradNyer
+      }
+    }))
+  }
+
+  var pMasikJoHaKemMasikra = function(p) {
+    return igazValoszinuseg(Infer({
+      method: 'enumerate',
+      model: function() {
+        var j = egyJatek(p)
+        condition(j.kemMasikAjtoraMutat)
+        return j.valtNyer
+      }
+    }))
+  }
+
+  var pErtekek = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+
+  print('p | pMarad | pValt | pKemKovet | pEredetiJoHaKemSajatra | pMasikJoHaKemMasikra')
+  map(function(p) {
+    print(p + ' | ' + pMarad(p) + ' | ' + pValt(p) + ' | ' + pKemKovet(p) + ' | ' + pEredetiJoHaKemSajatra(p) + ' | ' + pMasikJoHaKemMasikra(p))
+  }, pErtekek)
+
+  print('Értékelés: a kém követése akkor jobb a mindig váltásnál, ha p > 2/3. Ha a kém saját ajtóra mutat, p > 2/3 esetén érdemes maradni; ha a másik ajtóra mutat, p > 1/3 esetén érdemes váltani.')
+}
+
+var futtatFeladat7 = function() {
+  print('--- 7. feladat: két pénzérme ---')
+
+  var aDobas = 10
+  var aFej = 8
+
+  var bDobas = 20
+  var bFej = 16
+
+  var valoszinuseg = function(eloszlas, ertek) {
+    return Math.exp(eloszlas.score(ertek))
+  }
+
+  var atlagEloszlas = function(eloszlas) {
+    return expectation(eloszlas, function(x) { return x })
+  }
+
+  var kozosModell = function() {
+    var p = sample(Beta({a: 1, b: 1}))
+
+    observe(Binomial({n: aDobas, p: p}), aFej)
+    observe(Binomial({n: bDobas, p: p}), bFej)
+
+    return {
+      p: p,
+      aKov5: sample(Binomial({n: 5, p: p})),
+      bKov5: sample(Binomial({n: 5, p: p}))
+    }
+  }
+
+  var kulonModell = function() {
+    var pA = sample(Beta({a: 1, b: 1}))
+    var pB = sample(Beta({a: 1, b: 1}))
+
+    observe(Binomial({n: aDobas, p: pA}), aFej)
+    observe(Binomial({n: bDobas, p: pB}), bFej)
+
+    return {
+      pA: pA,
+      pB: pB,
+      aKov5: sample(Binomial({n: 5, p: pA})),
+      bKov5: sample(Binomial({n: 5, p: pB}))
+    }
+  }
+
+  var teljesModell = function() {
+    var modell = categorical({
+      vs: [1, 2],
+      ps: [0.5, 0.5]
+    })
+
+    if (modell === 1) {
+      var p = sample(Beta({a: 1, b: 1}))
+      observe(Binomial({n: aDobas, p: p}), aFej)
+      observe(Binomial({n: bDobas, p: p}), bFej)
+      return 'kozos'
+    } else {
+      var pA = sample(Beta({a: 1, b: 1}))
+      var pB = sample(Beta({a: 1, b: 1}))
+      observe(Binomial({n: aDobas, p: pA}), aFej)
+      observe(Binomial({n: bDobas, p: pB}), bFej)
+      return 'kulon'
+    }
+  }
+
+  var modellPoszterior = Infer({
+    method: 'SMC',
+    particles: 4000,
+    rejuvSteps: 5,
+    model: teljesModell
+  })
+
+  var kozosPPoszterior = Infer({
+    method: 'MCMC',
+    samples: 4000,
+    burn: 1000,
+    lag: 2,
+    model: function() {
+      return kozosModell().p
+    }
+  })
+
+  var kulonPAPoszterior = Infer({
+    method: 'MCMC',
+    samples: 4000,
+    burn: 1000,
+    lag: 2,
+    model: function() {
+      return kulonModell().pA
+    }
+  })
+
+  var kulonPBPoszterior = Infer({
+    method: 'MCMC',
+    samples: 4000,
+    burn: 1000,
+    lag: 2,
+    model: function() {
+      return kulonModell().pB
+    }
+  })
+
+  var aKov5KozoS = Infer({
+    method: 'MCMC',
+    samples: 4000,
+    burn: 1000,
+    lag: 2,
+    model: function() {
+      return kozosModell().aKov5
+    }
+  })
+
+  var bKov5Kulon = Infer({
+    method: 'MCMC',
+    samples: 4000,
+    burn: 1000,
+    lag: 2,
+    model: function() {
+      return kulonModell().bKov5
+    }
+  })
+
+  var pKozosModell = function() {
+    return valoszinuseg(modellPoszterior, 'kozos')
+  }
+
+  var pKulonModell = function() {
+    return valoszinuseg(modellPoszterior, 'kulon')
+  }
+
+  var atlagKozoSP = function() {
+    return atlagEloszlas(kozosPPoszterior)
+  }
+
+  var atlagPA = function() {
+    return atlagEloszlas(kulonPAPoszterior)
+  }
+
+  var atlagPB = function() {
+    return atlagEloszlas(kulonPBPoszterior)
+  }
+
+  var pAlegalabb4FejKozoS = function() {
+    return expectation(aKov5KozoS, function(k) {
+      return k >= 4 ? 1 : 0
+    })
+  }
+
+  var pBlegalabb4FejKulon = function() {
+    return expectation(bKov5Kulon, function(k) {
+      return k >= 4 ? 1 : 0
+    })
+  }
+
+  viz(modellPoszterior)
+  print('A modellek poszterior valószínűsége')
+
+  print('pKozosModell: ' + pKozosModell())
+  print('pKulonModell: ' + pKulonModell())
+  print('atlagKozoSP: ' + atlagKozoSP())
+  print('atlagPA: ' + atlagPA())
+  print('atlagPB: ' + atlagPB())
+  print('pAlegalabb4FejKozoS: ' + pAlegalabb4FejKozoS())
+  print('pBlegalabb4FejKulon: ' + pBlegalabb4FejKulon())
+
+  print('Értékelés: az adatok inkább a közös paramétert támogatják, mert mindkét érménél ugyanaz a megfigyelt arány: 0.8. A pA és pB átlagai közel vannak egymáshoz, ezért nincs érdemi prediktív különbség.')
+}
+
+futtatFeladat1()
+futtatFeladat2()
+futtatFeladat3()
+futtatFeladat4()
+futtatFeladat5()
+futtatFeladat6()
+futtatFeladat7()

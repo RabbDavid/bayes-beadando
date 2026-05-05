@@ -1,0 +1,116 @@
+// 6. feladat: Monty Hall kémmel
+
+var ajtok = [1, 2, 3]
+
+var veletlenAjto = function() {
+  return uniformDraw(ajtok)
+}
+
+var maradoAjtok = function(valasztas, monty) {
+  return filter(function(a) {
+    return (a !== valasztas) && (a !== monty)
+  }, ajtok)
+}
+
+var montyNyithat = function(valasztas, nyeroAjto) {
+  return filter(function(a) {
+    return (a !== valasztas) && (a !== nyeroAjto)
+  }, ajtok)
+}
+
+var montyNyit = function(valasztas, nyeroAjto) {
+  return uniformDraw(montyNyithat(valasztas, nyeroAjto))
+}
+
+var masikBentMaradoAjto = function(valasztas, monty) {
+  return uniformDraw(maradoAjtok(valasztas, monty))
+}
+
+var kemMutat = function(valasztas, masikAjto, nyeroAjto, p) {
+  var nyeroBentMaradoAjto = (valasztas === nyeroAjto) ? valasztas : masikAjto
+  var vesztesBentMaradoAjto = (valasztas === nyeroAjto) ? masikAjto : valasztas
+
+  return flip(p) ? nyeroBentMaradoAjto : vesztesBentMaradoAjto
+}
+
+var egyJatek = function(p) {
+  var nyeroAjto = veletlenAjto()
+  var valasztas = veletlenAjto()
+  var monty = montyNyit(valasztas, nyeroAjto)
+  var masikAjto = masikBentMaradoAjto(valasztas, monty)
+  var kemAjto = kemMutat(valasztas, masikAjto, nyeroAjto, p)
+
+  return {
+    nyeroAjto: nyeroAjto,
+    valasztas: valasztas,
+    masikAjto: masikAjto,
+    kemAjto: kemAjto,
+    kemSajatAjtoraMutat: kemAjto === valasztas,
+    kemMasikAjtoraMutat: kemAjto === masikAjto,
+    maradNyer: valasztas === nyeroAjto,
+    valtNyer: masikAjto === nyeroAjto,
+    kemetKovetNyer: kemAjto === nyeroAjto
+  }
+}
+
+var igazValoszinuseg = function(eloszlas) {
+  return Math.exp(eloszlas.score(true))
+}
+
+var pMarad = function(p) {
+  return igazValoszinuseg(Infer({
+    method: 'enumerate',
+    model: function() {
+      return egyJatek(p).maradNyer
+    }
+  }))
+}
+
+var pValt = function(p) {
+  return igazValoszinuseg(Infer({
+    method: 'enumerate',
+    model: function() {
+      return egyJatek(p).valtNyer
+    }
+  }))
+}
+
+var pKemKovet = function(p) {
+  return igazValoszinuseg(Infer({
+    method: 'enumerate',
+    model: function() {
+      return egyJatek(p).kemetKovetNyer
+    }
+  }))
+}
+
+var pEredetiJoHaKemSajatra = function(p) {
+  return igazValoszinuseg(Infer({
+    method: 'enumerate',
+    model: function() {
+      var j = egyJatek(p)
+      condition(j.kemSajatAjtoraMutat)
+      return j.maradNyer
+    }
+  }))
+}
+
+var pMasikJoHaKemMasikra = function(p) {
+  return igazValoszinuseg(Infer({
+    method: 'enumerate',
+    model: function() {
+      var j = egyJatek(p)
+      condition(j.kemMasikAjtoraMutat)
+      return j.valtNyer
+    }
+  }))
+}
+
+var pErtekek = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+
+print('p | pMarad | pValt | pKemKovet | pEredetiJoHaKemSajatra | pMasikJoHaKemMasikra')
+map(function(p) {
+  print(p + ' | ' + pMarad(p) + ' | ' + pValt(p) + ' | ' + pKemKovet(p) + ' | ' + pEredetiJoHaKemSajatra(p) + ' | ' + pMasikJoHaKemMasikra(p))
+}, pErtekek)
+
+print('Értékelés: a kém követése akkor jobb a mindig váltásnál, ha p > 2/3. Ha a kém saját ajtóra mutat, p > 2/3 esetén érdemes maradni; ha a másik ajtóra mutat, p > 1/3 esetén érdemes váltani.')

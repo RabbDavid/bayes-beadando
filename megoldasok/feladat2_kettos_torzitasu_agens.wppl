@@ -1,0 +1,138 @@
+// 2. feladat: Kettős torzítású ágens
+
+var foglalkozasok = ['könyvtáros', 'tanár']
+var tulajdonsagok = ['csendes', 'cserfes']
+var kapcsolatok = ['és', 'vagy']
+
+var csereTulajdonsag = function(szo, q) {
+  return flip(q) ?
+    (szo === 'csendes' ? 'cserfes' : 'csendes') :
+    szo
+}
+
+var olvasKapcsolat = function(kapcsolat) {
+  if (kapcsolat === 'és') {
+    return flip(0.05) ? 'vagy' : 'és'
+  } else {
+    return flip(0.80) ? 'és' : 'vagy'
+  }
+}
+
+var sorsolKonkluzio = function() {
+  return flip(0.5) ?
+    {tipus: 'foglalkozas', szo: uniformDraw(foglalkozasok)} :
+    {tipus: 'tulajdonsag', szo: uniformDraw(tulajdonsagok)}
+}
+
+var sorsolFeladat = function() {
+  return {
+    foglalkozas: uniformDraw(foglalkozasok),
+    kapcsolat: uniformDraw(kapcsolatok),
+    tulajdonsag: uniformDraw(tulajdonsagok),
+    konkluzio: sorsolKonkluzio()
+  }
+}
+
+var logikaSzerint = function(f) {
+  if (f.kapcsolat === 'vagy') {
+    return false
+  }
+
+  return (f.konkluzio.tipus === 'foglalkozas') ?
+    f.konkluzio.szo === f.foglalkozas :
+    f.konkluzio.szo === f.tulajdonsag
+}
+
+var agensSzerintTeljes = function(f, q) {
+  var belsoKapcsolat = olvasKapcsolat(f.kapcsolat)
+  var belsoTulajdonsag = csereTulajdonsag(f.tulajdonsag, q)
+  var belsoKonkluzio = (f.konkluzio.tipus === 'tulajdonsag') ?
+    {tipus: 'tulajdonsag', szo: csereTulajdonsag(f.konkluzio.szo, q)} :
+    f.konkluzio
+
+  if (belsoKapcsolat === 'vagy') {
+    return false
+  }
+
+  return (belsoKonkluzio.tipus === 'foglalkozas') ?
+    belsoKonkluzio.szo === f.foglalkozas :
+    belsoKonkluzio.szo === belsoTulajdonsag
+}
+
+var agensSzerintEgyszeru = function(f, q) {
+  var belsoTulajdonsag = csereTulajdonsag(f.tulajdonsag, q)
+  var belsoKonkluzio = (f.konkluzio.tipus === 'tulajdonsag') ?
+    {tipus: 'tulajdonsag', szo: csereTulajdonsag(f.konkluzio.szo, q)} :
+    f.konkluzio
+
+  if (f.kapcsolat === 'vagy') {
+    return false
+  }
+
+  return (belsoKonkluzio.tipus === 'foglalkozas') ?
+    belsoKonkluzio.szo === f.foglalkozas :
+    belsoKonkluzio.szo === belsoTulajdonsag
+}
+
+var igazValoszinuseg = function(eloszlas) {
+  return Math.exp(eloszlas.score(true))
+}
+
+var pontossagTeljes = function(q) {
+  var eloszlas = Infer({
+    method: 'enumerate',
+    model: function() {
+      var f = sorsolFeladat()
+      return logikaSzerint(f) === agensSzerintTeljes(f, q)
+    }
+  })
+
+  return igazValoszinuseg(eloszlas)
+}
+
+var pontossagEs = function(q) {
+  var eloszlas = Infer({
+    method: 'enumerate',
+    model: function() {
+      var f = sorsolFeladat()
+      condition(f.kapcsolat === 'és')
+      return logikaSzerint(f) === agensSzerintTeljes(f, q)
+    }
+  })
+
+  return igazValoszinuseg(eloszlas)
+}
+
+var pontossagVagy = function(q) {
+  var eloszlas = Infer({
+    method: 'enumerate',
+    model: function() {
+      var f = sorsolFeladat()
+      condition(f.kapcsolat === 'vagy')
+      return logikaSzerint(f) === agensSzerintTeljes(f, q)
+    }
+  })
+
+  return igazValoszinuseg(eloszlas)
+}
+
+var pontossagEgyszeru = function(q) {
+  var eloszlas = Infer({
+    method: 'enumerate',
+    model: function() {
+      var f = sorsolFeladat()
+      return logikaSzerint(f) === agensSzerintEgyszeru(f, q)
+    }
+  })
+
+  return igazValoszinuseg(eloszlas)
+}
+
+var qErtekek = [0, 0.1, 0.2, 0.3, 0.4, 0.5]
+
+print('q | pontossagTeljes | pontossagEs | pontossagVagy | pontossagEgyszeru')
+map(function(q) {
+  print(q + ' | ' + pontossagTeljes(q) + ' | ' + pontossagEs(q) + ' | ' + pontossagVagy(q) + ' | ' + pontossagEgyszeru(q))
+}, qErtekek)
+
+print('Értékelés: az operátorhiba ront többet, mert már q = 0 mellett is nagy visszaesést okoz. A vagy-os feladatok romlanak legjobban, mert az ágens gyakran és-nek olvassa a vagy kapcsolatot.')

@@ -1,0 +1,165 @@
+// 7. feladat: két pénzérme, közös vagy külön paraméter
+
+var aDobas = 10
+var aFej = 8
+
+var bDobas = 20
+var bFej = 16
+
+var valoszinuseg = function(eloszlas, ertek) {
+  return Math.exp(eloszlas.score(ertek))
+}
+
+var atlagEloszlas = function(eloszlas) {
+  return expectation(eloszlas, function(x) { return x })
+}
+
+var kozosModell = function() {
+  var p = sample(Beta({a: 1, b: 1}))
+
+  observe(Binomial({n: aDobas, p: p}), aFej)
+  observe(Binomial({n: bDobas, p: p}), bFej)
+
+  return {
+    p: p,
+    aKov5: sample(Binomial({n: 5, p: p})),
+    bKov5: sample(Binomial({n: 5, p: p}))
+  }
+}
+
+var kulonModell = function() {
+  var pA = sample(Beta({a: 1, b: 1}))
+  var pB = sample(Beta({a: 1, b: 1}))
+
+  observe(Binomial({n: aDobas, p: pA}), aFej)
+  observe(Binomial({n: bDobas, p: pB}), bFej)
+
+  return {
+    pA: pA,
+    pB: pB,
+    aKov5: sample(Binomial({n: 5, p: pA})),
+    bKov5: sample(Binomial({n: 5, p: pB}))
+  }
+}
+
+var teljesModell = function() {
+  var modell = categorical({
+    vs: [1, 2],
+    ps: [0.5, 0.5]
+  })
+
+  if (modell === 1) {
+    var p = sample(Beta({a: 1, b: 1}))
+    observe(Binomial({n: aDobas, p: p}), aFej)
+    observe(Binomial({n: bDobas, p: p}), bFej)
+    return 'kozos'
+  } else {
+    var pA = sample(Beta({a: 1, b: 1}))
+    var pB = sample(Beta({a: 1, b: 1}))
+    observe(Binomial({n: aDobas, p: pA}), aFej)
+    observe(Binomial({n: bDobas, p: pB}), bFej)
+    return 'kulon'
+  }
+}
+
+var modellPoszterior = Infer({
+  method: 'SMC',
+  particles: 4000,
+  rejuvSteps: 5,
+  model: teljesModell
+})
+
+var kozosPPoszterior = Infer({
+  method: 'MCMC',
+  samples: 4000,
+  burn: 1000,
+  lag: 2,
+  model: function() {
+    return kozosModell().p
+  }
+})
+
+var kulonPAPoszterior = Infer({
+  method: 'MCMC',
+  samples: 4000,
+  burn: 1000,
+  lag: 2,
+  model: function() {
+    return kulonModell().pA
+  }
+})
+
+var kulonPBPoszterior = Infer({
+  method: 'MCMC',
+  samples: 4000,
+  burn: 1000,
+  lag: 2,
+  model: function() {
+    return kulonModell().pB
+  }
+})
+
+var aKov5KozoS = Infer({
+  method: 'MCMC',
+  samples: 4000,
+  burn: 1000,
+  lag: 2,
+  model: function() {
+    return kozosModell().aKov5
+  }
+})
+
+var bKov5Kulon = Infer({
+  method: 'MCMC',
+  samples: 4000,
+  burn: 1000,
+  lag: 2,
+  model: function() {
+    return kulonModell().bKov5
+  }
+})
+
+var pKozosModell = function() {
+  return valoszinuseg(modellPoszterior, 'kozos')
+}
+
+var pKulonModell = function() {
+  return valoszinuseg(modellPoszterior, 'kulon')
+}
+
+var atlagKozoSP = function() {
+  return atlagEloszlas(kozosPPoszterior)
+}
+
+var atlagPA = function() {
+  return atlagEloszlas(kulonPAPoszterior)
+}
+
+var atlagPB = function() {
+  return atlagEloszlas(kulonPBPoszterior)
+}
+
+var pAlegalabb4FejKozoS = function() {
+  return expectation(aKov5KozoS, function(k) {
+    return k >= 4 ? 1 : 0
+  })
+}
+
+var pBlegalabb4FejKulon = function() {
+  return expectation(bKov5Kulon, function(k) {
+    return k >= 4 ? 1 : 0
+  })
+}
+
+viz(modellPoszterior)
+print('A modellek poszterior valószínűsége')
+
+print('pKozosModell: ' + pKozosModell())
+print('pKulonModell: ' + pKulonModell())
+print('atlagKozoSP: ' + atlagKozoSP())
+print('atlagPA: ' + atlagPA())
+print('atlagPB: ' + atlagPB())
+print('pAlegalabb4FejKozoS: ' + pAlegalabb4FejKozoS())
+print('pBlegalabb4FejKulon: ' + pBlegalabb4FejKulon())
+
+print('Értékelés: az adatok inkább a közös paramétert támogatják, mert mindkét érménél ugyanaz a megfigyelt arány: 0.8. A pA és pB átlagai közel vannak egymáshoz, ezért nincs érdemi prediktív különbség.')

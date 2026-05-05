@@ -1,0 +1,86 @@
+// 1. feladat: Diszkalkuliás ítéletmodell
+
+var foglalkozasok = ['könyvtáros', 'tanár']
+var tulajdonsagok = ['csendes', 'cserfes']
+var kapcsolatok = ['és', 'vagy']
+
+var csereTulajdonsag = function(szo, q) {
+  return flip(q) ?
+    (szo === 'csendes' ? 'cserfes' : 'csendes') :
+    szo
+}
+
+var sorsolFeladat = function() {
+  return {
+    foglalkozas: uniformDraw(foglalkozasok),
+    kapcsolat: uniformDraw(kapcsolatok),
+    premisszaTulajdonsag: uniformDraw(tulajdonsagok),
+    konkluzioTulajdonsag: uniformDraw(tulajdonsagok)
+  }
+}
+
+var logikaSzerint = function(f) {
+  return (f.kapcsolat === 'és') ?
+    f.premisszaTulajdonsag === f.konkluzioTulajdonsag :
+    false
+}
+
+var agensSzerint = function(f, q) {
+  var belsoPremissza = csereTulajdonsag(f.premisszaTulajdonsag, q)
+  var belsoKonkluzio = csereTulajdonsag(f.konkluzioTulajdonsag, q)
+
+  return (f.kapcsolat === 'és') ?
+    belsoPremissza === belsoKonkluzio :
+    false
+}
+
+var igazValoszinuseg = function(eloszlas) {
+  return Math.exp(eloszlas.score(true))
+}
+
+var pontossag = function(q) {
+  var eloszlas = Infer({
+    method: 'enumerate',
+    model: function() {
+      var f = sorsolFeladat()
+      return logikaSzerint(f) === agensSzerint(f, q)
+    }
+  })
+
+  return igazValoszinuseg(eloszlas)
+}
+
+var pontossagEs = function(q) {
+  var eloszlas = Infer({
+    method: 'enumerate',
+    model: function() {
+      var f = sorsolFeladat()
+      condition(f.kapcsolat === 'és')
+      return logikaSzerint(f) === agensSzerint(f, q)
+    }
+  })
+
+  return igazValoszinuseg(eloszlas)
+}
+
+var pontossagVagy = function(q) {
+  var eloszlas = Infer({
+    method: 'enumerate',
+    model: function() {
+      var f = sorsolFeladat()
+      condition(f.kapcsolat === 'vagy')
+      return logikaSzerint(f) === agensSzerint(f, q)
+    }
+  })
+
+  return igazValoszinuseg(eloszlas)
+}
+
+var qErtekek = [0, 0.1, 0.2, 0.3, 0.4, 0.5]
+
+print('q | pontossag | pontossagEs | pontossagVagy')
+map(function(q) {
+  print(q + ' | ' + pontossag(q) + ' | ' + pontossagEs(q) + ' | ' + pontossagVagy(q))
+}, qErtekek)
+
+print('Értékelés: a vagy-os esetekben az ágens mindig nem érvényesnek ítél, ezért ott a pontosság 1. Az és-es esetekben a két tulajdonságszó független felcserélése rontja a pontosságot.')

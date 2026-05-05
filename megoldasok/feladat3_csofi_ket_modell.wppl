@@ -1,0 +1,76 @@
+// 3. feladat: Bayes-féle modellezés Csofival
+
+var meresek = [19, 18, 18]
+
+var modellNevek = function(i) {
+  return i === 1 ? 'egészséges' : 'beteg'
+}
+
+var teljesModell = function() {
+  var modell = categorical({
+    vs: [1, 2],
+    ps: [0.5, 0.5]
+  })
+
+  var suly = (modell === 1) ? gaussian(22, 1) : gaussian(17, 1)
+
+  map(function(x) {
+    observe(Gaussian({mu: suly, sigma: 1}), x)
+  }, meresek)
+
+  return {
+    modell: modellNevek(modell),
+    suly: suly,
+    kovetkezoMeres: sample(Gaussian({mu: suly, sigma: 1}))
+  }
+}
+
+var valoszinuseg = function(eloszlas, ertek) {
+  return Math.exp(eloszlas.score(ertek))
+}
+
+var atlagEloszlas = function(eloszlas) {
+  return expectation(eloszlas, function(x) { return x })
+}
+
+var modellPoszterior = Infer({
+  method: 'SMC',
+  particles: 3000,
+  rejuvSteps: 5,
+  model: function() {
+    return teljesModell().modell
+  }
+})
+
+var sulyPoszterior = Infer({
+  method: 'SMC',
+  particles: 3000,
+  rejuvSteps: 5,
+  model: function() {
+    return teljesModell().suly
+  }
+})
+
+var pEgeszseges = function() {
+  return valoszinuseg(modellPoszterior, 'egészséges')
+}
+
+var pBeteg = function() {
+  return valoszinuseg(modellPoszterior, 'beteg')
+}
+
+var atlagosSuly = function() {
+  return atlagEloszlas(sulyPoszterior)
+}
+
+viz(modellPoszterior)
+print('Poszterior a modellekre')
+
+viz(sulyPoszterior)
+print('Poszterior a valódi súlyra')
+
+print('pEgeszseges: ' + pEgeszseges())
+print('pBeteg: ' + pBeteg())
+print('atlagosSuly: ' + atlagosSuly())
+
+print('Értékelés: a beteg modell sokkal valószínűbb, mert a 19, 18, 18 grammos mérések a 17 gramm körüli beteg modellhez vannak közelebb. A becsült valódi súly nagyjából 18 gramm.')
