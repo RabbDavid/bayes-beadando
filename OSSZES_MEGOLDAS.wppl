@@ -2,7 +2,7 @@
 // A különálló fájlok a megoldasok mappában találhatók.
 
 var futtatFeladat1 = function() {
-  print('--- 1. feladat: Diszkalkuliás ítéletmodell ---')
+  print('1. feladat: Diszkalkuliás ítéletmodell')
 
   var foglalkozasok = ['könyvtáros', 'tanár']
   var tulajdonsagok = ['csendes', 'cserfes']
@@ -91,7 +91,7 @@ var futtatFeladat1 = function() {
 }
 
 var futtatFeladat2 = function() {
-  print('--- 2. feladat: Kettős torzítású ágens ---')
+  print('2. feladat: Kettős torzítású ágens')
 
   var foglalkozasok = ['könyvtáros', 'tanár']
   var tulajdonsagok = ['csendes', 'cserfes']
@@ -232,7 +232,7 @@ var futtatFeladat2 = function() {
 }
 
 var futtatFeladat3 = function() {
-  print('--- 3. feladat: Bayes-féle modellezés Csofival ---')
+  print('3. feladat: Bayes-féle modellezés Csofival')
 
   var meresek = [19, 18, 18]
 
@@ -311,7 +311,7 @@ var futtatFeladat3 = function() {
 }
 
 var futtatFeladat4 = function() {
-  print('--- 4. feladat: Beteg hörcsög vagy hibás mérleg ---')
+  print('4. feladat: Beteg hörcsög vagy hibás mérleg')
 
   var meresek = [19, 18, 18]
 
@@ -418,7 +418,7 @@ var futtatFeladat4 = function() {
 }
 
 var futtatFeladat5 = function() {
-  print('--- 5. feladat: kártya ---')
+  print('5. feladat: kártya')
 
   var egyKartyasorsolas = function() {
     var elsoKiraly = flip(4 / 52)
@@ -438,7 +438,7 @@ var futtatFeladat5 = function() {
 }
 
 var futtatFeladat6 = function() {
-  print('--- 6. feladat: Monty Hall kémmel ---')
+  print('6. feladat: Monty Hall kémmel')
 
   var ajtok = [1, 2, 3]
 
@@ -557,7 +557,7 @@ var futtatFeladat6 = function() {
 }
 
 var futtatFeladat7 = function() {
-  print('--- 7. feladat: két pénzérme ---')
+  print('7. feladat: két pénzérme')
 
   var aDobas = 10
   var aFej = 8

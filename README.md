@@ -1,20 +1,20 @@
 # Bayesiánus modellezés beadandó
 
-Ez a repó a Bayesiánus modellezés beadandó feladatcsomag megoldásait tartalmazza.
+Ide raktam a beadandó feladatokat és a megoldásaimat.
 
 ## Tartalom
 
 ```text
 FELADATOK.md              eredeti feladatkiírás
-MEGOLDAS.md               összefoglaló dokumentáció, táblázatok, értelmezések
-OSSZES_MEGOLDAS.wppl      az összes WebPPL megoldás egy fájlban
-megoldasok/               a 7 feladat külön WebPPL fájlban
-ellenorzes/exact_check.js opcionális numerikus ellenőrzés Node.js alatt
+MEGOLDAS.md               táblázatok és rövid értelmezések
+OSSZES_MEGOLDAS.wppl      minden megoldás egy WebPPL fájlban
+megoldasok/               a 7 feladat külön fájlban
+ellenorzes/exact_check.js számok ellenőrzése Node.js alatt
 ```
 
 ## Futtatás
 
-A fő megoldások WebPPL-ben futtathatók:
+A megoldásokat WebPPL-ben lehet futtatni. Külön fájlok:
 
 ```text
 megoldasok/feladat1_diszkalkulias_iteletmodell.wppl
@@ -26,14 +26,14 @@ megoldasok/feladat6_monty_hall_kemmel.wppl
 megoldasok/feladat7_ket_penzerme.wppl
 ```
 
-Az `OSSZES_MEGOLDAS.wppl` ugyanazokat a megoldásokat tartalmazza egyetlen fájlban. A feladatok külön függvényekbe vannak szervezve, hogy az azonos nevű segédfüggvények ne ütközzenek.
+Az `OSSZES_MEGOLDAS.wppl` ugyanaz egyben. Azért vannak benne külön `futtatFeladat` függvények, mert több feladatban is vannak azonos nevű segédfüggvények.
 
 ## Ellenőrzés
 
-Az opcionális ellenőrző fájl a táblázatok pontos numerikus értékeit számolja ki:
+A táblázatok számait ezzel néztem vissza:
 
 ```powershell
 node ellenorzes\exact_check.js
 ```
 
-Ez nem helyettesíti a WebPPL megoldásokat, csak a beadandóban szereplő számok ellenőrzésére szolgál.
+Ez csak ellenőrzés, a beadandó megoldásai a WebPPL fájlok.

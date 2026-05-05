@@ -1,14 +1,14 @@
 # Beadandó megoldás
 
-Az alábbi megoldások a README-ben megadott WebPPL alapprogramokhoz írandó kiegészítéseket és az ellenőrzött numerikus eredményeket tartalmazzák. A mintavételes WebPPL futásoknál az SMC/MCMC miatt kis eltérés lehet, az itt megadott táblázatok analitikus ellenőrzésből származnak.
+Ebben a fájlban a feladatokhoz tartozó kiegészítések, a kapott értékek és a rövid magyarázatok vannak. A WebPPL-ben az SMC és MCMC futások kis eltérést adhatnak, ezért a táblázatokban kerekített értékeket írtam.
 
-## Repo-struktúra
+## Fájlok
 
 ```text
 alkalmak/Beadando/
-  README.md                         eredeti feladatkiírás
-  MEGOLDAS.md                       összefoglaló dokumentáció és táblázatok
-  OSSZES_MEGOLDAS.wppl              összes WebPPL megoldás egy fájlban
+  FELADATOK.md                      eredeti feladatkiírás
+  MEGOLDAS.md                       táblázatok és értelmezések
+  OSSZES_MEGOLDAS.wppl              minden megoldás egy fájlban
   megoldasok/
     feladat1_diszkalkulias_iteletmodell.wppl
     feladat2_kettos_torzitasu_agens.wppl
@@ -18,10 +18,10 @@ alkalmak/Beadando/
     feladat6_monty_hall_kemmel.wppl
     feladat7_ket_penzerme.wppl
   ellenorzes/
-    exact_check.js                  opcionális numerikus ellenőrzés
+    exact_check.js                  ellenőrzés Node.js alatt
 ```
 
-A `megoldasok` mappában minden feladat külön WebPPL fájlban szerepel. A fájlok önállóan futtathatók WebPPL-ben, és a végén kiírják a kért eredményeket, illetve a rövid értelmezést. Az `OSSZES_MEGOLDAS.wppl` ugyanennek az egyfájlos változata. Az `ellenorzes/exact_check.js` nem a beadandó fő megoldása, hanem egy segédfájl, amellyel a táblázatok pontos értékei Node.js alatt ellenőrizhetők.
+A `megoldasok` mappában külön vannak a feladatok. Az `OSSZES_MEGOLDAS.wppl` ugyanaz egyben, ha így kényelmesebb futtatni. Az `ellenorzes/exact_check.js` csak arra van, hogy a táblázatok számait gyorsan vissza lehessen nézni.
 
 ## 1. Diszkalkuliás ítéletmodell
 
